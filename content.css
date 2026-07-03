@@ -1,0 +1,92 @@
+.cce-turn {
+  position: relative;
+}
+
+.cce-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  margin-bottom: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  color: #8a8a8a;
+  text-align: left;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.cce-turn:hover .cce-toggle-bar,
+.cce-turn.cce-collapsed .cce-toggle-bar {
+  opacity: 1;
+}
+
+.cce-toggle-bar:hover {
+  background-color: rgba(120, 120, 120, 0.08);
+}
+
+.cce-chevron {
+  flex-shrink: 0;
+  width: 12px;
+  display: inline-block;
+  text-align: center;
+}
+
+.cce-role {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.cce-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cce-turn.cce-collapsed > .cce-content {
+  display: none;
+}
+
+.cce-float-controls {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 9999;
+}
+
+.cce-float-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #22252a;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.cce-float-btn:hover {
+  background: #f5f5f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cce-float-btn {
+    background: #2a2a2e;
+    color: #f0f0f0;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .cce-float-btn:hover {
+    background: #35353a;
+  }
+}
