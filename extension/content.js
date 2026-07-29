@@ -64,6 +64,10 @@
     turnEl.addEventListener("click", (e) => {
       if (e.target.closest(IGNORE_SELECTOR)) return;
       toggleAnswer(turnEl);
+      // 클릭하면 tabindex="0" 때문에 turnEl이 포커스를 받는데, Claude의 액션바가
+      // group-focus-within:opacity-100이라 포커스가 남아있는 동안 계속 떠 있다.
+      // 마우스로 클릭한 뒤에는 바로 blur해서 원래처럼 hover가 끝나면 사라지게 한다.
+      turnEl.blur();
     });
     turnEl.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
