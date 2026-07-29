@@ -26,6 +26,9 @@
   const TURN_SELECTOR = '.group\\/message-row';
   const ROW_SELECTOR = "[data-rs-index]";
   const USER_MARK_SELECTOR = '[data-testid="user-message"]';
+  // 말풍선 자체나 재시도/편집/복사 액션바는 이미 자기 자신의 클릭 동작이 있으므로
+  // 행 전체를 덮는 접기 토글에서 제외한다.
+  const IGNORE_SELECTOR = '[data-user-message-bubble], [data-message-action-bar]';
   const PROCESSED_ATTR = "data-cce-processed";
 
   function isUserTurn(turnEl) {
@@ -61,12 +64,15 @@
     row.setAttribute("tabindex", "0");
     row.setAttribute("aria-label", "이 메시지에 대한 답변 접기/펼치기");
 
-    row.addEventListener("click", () => toggleAnswer(turnEl));
+    row.addEventListener("click", (e) => {
+      if (e.target.closest(IGNORE_SELECTOR)) return;
+      toggleAnswer(turnEl);
+    });
     row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggleAnswer(turnEl);
-      }
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if (e.target.closest(IGNORE_SELECTOR)) return;
+      e.preventDefault();
+      toggleAnswer(turnEl);
     });
 
     turnEl.setAttribute(PROCESSED_ATTR, "1");
