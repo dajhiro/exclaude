@@ -8,6 +8,17 @@
   cursor: pointer;
 }
 
+/* 말풍선은 접기 토글에서도 제외되므로(content.js의 IGNORE_SELECTOR), 커서도
+   상속된 pointer 대신 원래 모양으로 되돌린다. */
+.cce-turn [data-user-message-bubble] {
+  cursor: auto;
+}
+
+/* 액션바는 auto로 되돌리지 않는다: 시간 텍스트가 51x24px밖에 안 돼서 그
+   테두리 바로 바깥은 행의 pointer와 경계가 생기고, 마우스가 1px만 흔들려도
+   pointer/auto 사이에서 커서가 깜빡인다(실측 확인). 액션바 전체를 행과 같은
+   pointer로 통일해 경계 자체를 없앤다 — 버튼은 원래도 pointer라 변화 없음. */
+
 .cce-turn::before {
   content: "";
   position: absolute;
