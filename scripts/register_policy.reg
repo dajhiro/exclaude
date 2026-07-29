@@ -1,0 +1,15 @@
+Windows Registry Editor Version 5.00
+
+; ==========================================================================
+; Edge Extension Force-Install 정책 등록
+;
+; 아래 두 값을 실제 값으로 치환한 뒤 더블클릭하여 적용하세요:
+;   __EXTENSION_ID__   -> get_ext_id.py 로 계산한 32자리 ID
+;   __UPDATE_XML_URL__ -> https://<owner>.github.io/exclaude/update.xml
+;
+; 적용 후 edge://policy 에서 ExtensionInstallForcelist가 보이는지 확인하고,
+; edge://extensions 우측 상단 "업데이트" 버튼으로 즉시 반영할 수 있습니다.
+; ==========================================================================
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+"1"="__EXTENSION_ID__;__UPDATE_XML_URL__"

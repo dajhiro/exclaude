@@ -1,0 +1,97 @@
+name: Build & Deploy Edge Extension
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "extension/**"   # extension/ 폴더 변경 시에만 트리거
+  workflow_dispatch: {}   # 수동 실행도 가능하게
+
+permissions:
+  contents: write
+
+env:
+  EXT_DIR: extension
+  DIST_DIR: dist
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Decode signing key
+        run: |
+          if [ -z "${{ secrets.EXTENSION_PEM_KEY_B64 }}" ]; then
+            echo "::error::EXTENSION_PEM_KEY_B64 secret이 설정되지 않았습니다. README를 참고해 최초 1회 키를 생성하고 등록하세요."
+            exit 1
+          fi
+          echo "${{ secrets.EXTENSION_PEM_KEY_B64 }}" | base64 -d > key.pem
+
+      - name: Compute extension ID
+        id: extid
+        run: |
+          EXT_ID=$(python3 scripts/get_ext_id.py key.pem)
+          echo "id=$EXT_ID" >> "$GITHUB_OUTPUT"
+          echo "Extension ID: $EXT_ID"
+
+      - name: Read version from manifest.json
+        id: version
+        run: |
+          VERSION=$(python3 -c "import json; print(json.load(open('${{ env.EXT_DIR }}/manifest.json'))['version'])")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      # extension/ 폴더가 .git, .github, scripts, key.pem과 이미 물리적으로 분리되어 있으므로
+      # 별도 staging 없이 바로 패키징 가능
+      - name: Pack extension (.crx)
+        run: |
+          google-chrome --headless --disable-gpu \
+            --pack-extension="${{ env.EXT_DIR }}" \
+            --pack-extension-key=key.pem
+          mkdir -p ${{ env.DIST_DIR }}
+          mv "${{ env.EXT_DIR }}.crx" "${{ env.DIST_DIR }}/extension.crx"
+
+      - name: Generate update.xml
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          OWNER_NAME="${GITHUB_REPOSITORY%/*}"
+          CRX_URL="https://${OWNER_NAME}.github.io/${REPO_NAME}/extension.crx"
+          python3 scripts/make_update_xml.py \
+            "${{ steps.extid.outputs.id }}" \
+            "${{ steps.version.outputs.version }}" \
+            "$CRX_URL" \
+            "${{ env.DIST_DIR }}/update.xml"
+          echo "CRX_URL=$CRX_URL" >> "$GITHUB_ENV"
+
+      - name: Write status page (선택 - 배포 확인용)
+        run: |
+          cat > ${{ env.DIST_DIR }}/index.html <<EOF
+          <html><body>
+          <h3>Extension deployed</h3>
+          <p>ID: ${{ steps.extid.outputs.id }}</p>
+          <p>Version: ${{ steps.version.outputs.version }}</p>
+          <p>Commit: ${{ github.sha }}</p>
+          </body></html>
+          EOF
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ${{ env.DIST_DIR }}
+          publish_branch: gh-pages
+          keep_files: false
+
+      - name: Summary
+        run: |
+          echo "### 배포 완료 :rocket:" >> $GITHUB_STEP_SUMMARY
+          echo "- Extension ID: \`${{ steps.extid.outputs.id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Version: \`${{ steps.version.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- update.xml: $CRX_URL 옆의 update.xml" >> $GITHUB_STEP_SUMMARY
