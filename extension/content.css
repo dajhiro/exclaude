@@ -1,7 +1,7 @@
-/* 내가 보낸 메시지 턴 전체(좌우 여백 + 위아래 여백 일부까지)를 버튼으로 사용한다.
+/* 내가 보낸 메시지 턴 전체를 버튼으로 사용한다.
    turnEl 자체의 padding/margin을 건드리면 실제 레이아웃 간격이 바뀌므로,
-   ::before를 음수 inset으로 확장해 시각적 레이아웃은 그대로 두고
-   hover/클릭 가능 영역만 넓힌다. 말풍선은 그 위에 그려지는 실제 자식 요소라
+   ::before를 턴 박스에 꼭 맞게 채워 시각적 레이아웃은 그대로 두고
+   hover 배경만 그린다. 말풍선은 그 위에 그려지는 실제 자식 요소라
    덮이지 않고 그대로 보인다. */
 .cce-turn {
   position: relative;
@@ -11,6 +11,7 @@
 .cce-turn::before {
   content: "";
   position: absolute;
+  inset: 0;
   border-radius: 12px;
   background-color: transparent;
   transition: background-color 0.12s ease;
