@@ -18,6 +18,11 @@
  *    내가 보낸 메시지 자체는 항상 그대로 보인다 — 그게 "목록" 역할을 한다.
  * 4. MutationObserver로 새로 렌더링되는 메시지(스트리밍 응답, 스크롤 로딩 등)에도
  *    동일하게 적용한다.
+ * 5. 접은 답변 목록은 chrome.storage.local에 대화(URL의 conv id)별로 저장해서
+ *    새로고침·확장 업데이트 후에도 유지한다. 답변 턴을 식별할 안정적인 id가
+ *    따로 없어서, claude.ai가 접근성용으로 붙여주는 aria-posinset("N개 메시지
+ *    중 M번째")을 그대로 쓴다 — DOM 인덱스(data-rs-index)는 가상 스크롤 재활용
+ *    슬롯 번호라 새로고침 시 값이 달라질 수 있어 못 쓴다.
  */
 
 (function () {
@@ -29,6 +34,7 @@
   // 행 전체를 덮는 접기 토글에서 제외한다.
   const IGNORE_SELECTOR = '[data-user-message-bubble], [data-message-action-bar]';
   const PROCESSED_ATTR = "data-cce-processed";
+  const STORAGE_PREFIX = "cce-collapsed:";
 
   function isUserTurn(turnEl) {
     return !!turnEl.querySelector(USER_MARK_SELECTOR);
@@ -45,46 +51,105 @@
     return next && !isUserTurn(next) ? next : null;
   }
 
+  function getConversationId() {
+    const m = location.pathname.match(/\/chat\/([^/]+)/);
+    return m ? m[1] : location.pathname;
+  }
+
+  function getPosInset(turnEl) {
+    const article = turnEl.closest("[aria-posinset]");
+    return article ? article.getAttribute("aria-posinset") : null;
+  }
+
+  // 현재 대화의 접힌 답변 posinset 목록. 대화가 바뀌면 다시 불러온다.
+  let currentConvId = null;
+  let collapsedSet = new Set();
+  let storageLoaded = false;
+
+  function loadCollapsedSet(convId) {
+    storageLoaded = false;
+    chrome.storage.local.get([STORAGE_PREFIX + convId], (result) => {
+      const arr = result[STORAGE_PREFIX + convId] || [];
+      collapsedSet = new Set(arr);
+      storageLoaded = true;
+      // 이미 그려진 답변 중 저장된 것과 맞는 게 있으면 지금 바로 접는다.
+      scan(document);
+    });
+  }
+
+  function saveCollapsedSet() {
+    chrome.storage.local.set({ [STORAGE_PREFIX + currentConvId]: Array.from(collapsedSet) });
+  }
+
+  // location.pathname이 바뀌었으면(SPA 내 대화 전환) 새 대화의 저장 목록을 불러온다.
+  function ensureConversationContext() {
+    const convId = getConversationId();
+    if (convId === currentConvId) return;
+    currentConvId = convId;
+    loadCollapsedSet(convId);
+  }
+
+  function applyCollapsedState(answer) {
+    const posinset = getPosInset(answer);
+    if (!posinset) return;
+    answer.classList.toggle("cce-answer-collapsed", collapsedSet.has(posinset));
+  }
+
   function toggleAnswer(turnEl) {
     const answer = findAnswerTurn(turnEl);
     if (!answer) return;
-    answer.classList.toggle("cce-answer-collapsed");
+    const collapsed = answer.classList.toggle("cce-answer-collapsed");
+    const posinset = getPosInset(answer);
+    if (posinset) {
+      if (collapsed) collapsedSet.add(posinset);
+      else collapsedSet.delete(posinset);
+      saveCollapsedSet();
+    }
   }
 
   function processTurn(turnEl) {
-    if (turnEl.getAttribute(PROCESSED_ATTR) === "1") return;
-    if (!isUserTurn(turnEl)) return;
-    if (!turnEl.textContent || !turnEl.textContent.trim()) return; // 아직 스트리밍 중일 수 있음
+    if (turnEl.getAttribute(PROCESSED_ATTR) !== "1") {
+      if (!isUserTurn(turnEl)) return;
+      if (!turnEl.textContent || !turnEl.textContent.trim()) return; // 아직 스트리밍 중일 수 있음
 
-    turnEl.classList.add("cce-turn");
-    turnEl.setAttribute("role", "button");
-    turnEl.setAttribute("tabindex", "0");
-    turnEl.setAttribute("aria-label", "이 메시지에 대한 답변 접기/펼치기");
+      turnEl.classList.add("cce-turn");
+      turnEl.setAttribute("role", "button");
+      turnEl.setAttribute("tabindex", "0");
+      turnEl.setAttribute("aria-label", "이 메시지에 대한 답변 접기/펼치기");
 
-    turnEl.addEventListener("click", (e) => {
-      if (e.target.closest(IGNORE_SELECTOR)) return;
-      toggleAnswer(turnEl);
-      // 클릭하면 tabindex="0" 때문에 turnEl이 포커스를 받는데, Claude의 액션바가
-      // group-focus-within:opacity-100이라 포커스가 남아있는 동안 계속 떠 있다.
-      // 마우스로 클릭한 뒤에는 바로 blur해서 원래처럼 hover가 끝나면 사라지게 한다.
-      turnEl.blur();
-    });
-    turnEl.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      if (e.target.closest(IGNORE_SELECTOR)) return;
-      e.preventDefault();
-      toggleAnswer(turnEl);
-    });
+      turnEl.addEventListener("click", (e) => {
+        if (e.target.closest(IGNORE_SELECTOR)) return;
+        toggleAnswer(turnEl);
+        // 클릭하면 tabindex="0" 때문에 turnEl이 포커스를 받는데, Claude의 액션바가
+        // group-focus-within:opacity-100이라 포커스가 남아있는 동안 계속 떠 있다.
+        // 마우스로 클릭한 뒤에는 바로 blur해서 원래처럼 hover가 끝나면 사라지게 한다.
+        turnEl.blur();
+      });
+      turnEl.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        if (e.target.closest(IGNORE_SELECTOR)) return;
+        e.preventDefault();
+        toggleAnswer(turnEl);
+      });
 
-    turnEl.setAttribute(PROCESSED_ATTR, "1");
+      turnEl.setAttribute(PROCESSED_ATTR, "1");
+    }
+
+    // 저장된 접힘 상태 복원 시도(아직 로딩 전이면 loadCollapsedSet의 재스캔에서 처리됨).
+    if (storageLoaded) {
+      const answer = findAnswerTurn(turnEl);
+      if (answer) applyCollapsedState(answer);
+    }
   }
 
   function scan(root) {
     if (!root.querySelectorAll) return;
+    ensureConversationContext();
     root.querySelectorAll(TURN_SELECTOR).forEach(processTurn);
   }
 
   function init() {
+    ensureConversationContext();
     scan(document);
 
     const observer = new MutationObserver((mutations) => {
