@@ -3,8 +3,9 @@
  *
  * 동작 방식:
  * 1. claude.ai의 각 대화 턴(메시지) 컨테이너를 찾는다.
- *    -> 기준 선택자: [data-testid^="conversation-turn-"]
- *    -> 이 선택자는 claude.ai가 프론트엔드를 업데이트하면 바뀔 수 있다.
+ *    -> 기준 선택자: .group\/message-row (Tailwind 임의 group 이름 "message-row")
+ *    -> 예전에는 [data-testid^="conversation-turn-"]였으나 claude.ai가 프론트엔드를
+ *       업데이트하며 사라졌다. 이 선택자도 다시 깨질 수 있다.
  *       바뀐 것 같으면 README.md의 "선택자가 깨졌을 때" 항목을 참고할 것.
  * 2. 각 턴 위에 접기/펼치기 바를 삽입한다.
  * 3. MutationObserver로 새로 렌더링되는 메시지(스트리밍 응답, 스크롤 로딩 등)에도
@@ -15,7 +16,7 @@
 (function () {
   "use strict";
 
-  const TURN_SELECTOR = '[data-testid^="conversation-turn-"]';
+  const TURN_SELECTOR = '.group\\/message-row';
   const USER_MARK_SELECTOR = '[data-testid="user-message"]';
   const PROCESSED_ATTR = "data-cce-processed";
   const PREVIEW_LENGTH = 90;
