@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude 메시지 접기",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "claude.ai 대화에서 각 메시지를 접고 펼칠 수 있게 해줍니다.",
   "update_url": "https://dajhiro.github.io/exclaude/update.xml",
   "permissions": [],

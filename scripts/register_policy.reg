@@ -12,4 +12,4 @@ Windows Registry Editor Version 5.00
 ; ==========================================================================
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
-"1"="__EXTENSION_ID__;__UPDATE_XML_URL__"
+"1"="eakddanakbibkcphdfoicjkgkmkcbpmp;https://dajhiro.github.io/exclaude/update.xml"
