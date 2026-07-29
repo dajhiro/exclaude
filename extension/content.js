@@ -8,7 +8,10 @@
  *       업데이트하며 사라졌다. 이 선택자도 다시 깨질 수 있다.
  *       바뀐 것 같으면 README.md의 "선택자가 깨졌을 때" 항목을 참고할 것.
  * 2. 그중 "내가 보낸 메시지" 턴만 골라([data-testid="user-message"] 포함 여부로 판별)
- *    그 턴 전체(말풍선 좌우 여백까지 포함하는 컨테이너)를 버튼으로 만든다.
+ *    가장 가까운 [data-rs-index] 조상(가상 스크롤 리스트가 각 행에 붙이는 전체 폭
+ *    래퍼)까지 타고 올라가, 그 행 전체를 버튼으로 만든다. .group/message-row는
+ *    말풍선 폭에만 맞춰져 있어 그걸 그대로 쓰면 hover 영역이 좁게 보이므로,
+ *    실제 행 전체를 감싸는 이 조상을 대상으로 삼는다.
  *    아이콘은 따로 두지 않는다 — hover 시 배경이 살짝 어두워지는 것만으로 클릭 가능함을
  *    표시한다.
  * 3. 클릭하면 그 메시지 바로 다음에 오는 Claude의 답변 턴을 접는다(display:none).
@@ -21,6 +24,7 @@
   "use strict";
 
   const TURN_SELECTOR = '.group\\/message-row';
+  const ROW_SELECTOR = "[data-rs-index]";
   const USER_MARK_SELECTOR = '[data-testid="user-message"]';
   const PROCESSED_ATTR = "data-cce-processed";
 
@@ -50,13 +54,15 @@
     if (!isUserTurn(turnEl)) return;
     if (!turnEl.textContent || !turnEl.textContent.trim()) return; // 아직 스트리밍 중일 수 있음
 
-    turnEl.classList.add("cce-turn");
-    turnEl.setAttribute("role", "button");
-    turnEl.setAttribute("tabindex", "0");
-    turnEl.setAttribute("aria-label", "이 메시지에 대한 답변 접기/펼치기");
+    const row = turnEl.closest(ROW_SELECTOR) || turnEl;
 
-    turnEl.addEventListener("click", () => toggleAnswer(turnEl));
-    turnEl.addEventListener("keydown", (e) => {
+    row.classList.add("cce-turn");
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-label", "이 메시지에 대한 답변 접기/펼치기");
+
+    row.addEventListener("click", () => toggleAnswer(turnEl));
+    row.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         toggleAnswer(turnEl);

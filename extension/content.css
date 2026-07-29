@@ -11,7 +11,7 @@
 .cce-turn::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 -8px;
   border-radius: 12px;
   background-color: transparent;
   transition: background-color 0.12s ease;
