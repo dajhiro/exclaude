@@ -6,12 +6,17 @@
 .cce-turn {
   position: relative;
   cursor: pointer;
+  /* 빈 여백을 (더블)클릭하면 브라우저가 가장 가까운 텍스트(말풍선 안 단어)를
+     선택해버린다(실측 확인). 빈 영역은 선택 대상에서 빼고, 말풍선 안에서는
+     아래 규칙으로 다시 선택 가능하게 되돌린다. */
+  user-select: none;
 }
 
 /* 말풍선은 접기 토글에서도 제외되므로(content.js의 IGNORE_SELECTOR), 커서도
    상속된 pointer 대신 원래 모양으로 되돌린다. */
 .cce-turn [data-user-message-bubble] {
   cursor: auto;
+  user-select: text;
 }
 
 /* 액션바는 auto로 되돌리지 않는다: 시간 텍스트가 51x24px밖에 안 돼서 그
