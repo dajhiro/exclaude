@@ -29,13 +29,19 @@
   "use strict";
 
   const TURN_SELECTOR = '.group\\/message-row';
+  // 턴이 "내 메시지"인지 판별하는 용도. 말풍선 텍스트를 감싸는 안쪽 컨테이너라
+  // IGNORE_SELECTOR용으로 쓰기엔 좁다(아래 IGNORE_SELECTOR 주석 참고) — 존재
+  // 여부만 확인하는 이 용도에는 문제없이 그대로 쓴다.
   const USER_MARK_SELECTOR = '[data-testid="user-message"]';
   // 말풍선 자체나 재시도/편집/복사 액션바는 이미 자기 자신의 클릭 동작이 있으므로
   // 행 전체를 덮는 접기 토글에서 제외한다.
   // 예전엔 [data-user-message-bubble]/[data-message-action-bar]였으나 claude.ai가
-  // 마크업을 바꾸며 두 속성 다 사라졌다(2026-08 확인). 말풍선은 USER_MARK_SELECTOR로,
-  // 액션바(복사/재시도/편집)는 새로 붙은 data-cds="MessageActions"로 잡는다.
-  const IGNORE_SELECTOR = `${USER_MARK_SELECTOR}, [data-cds="MessageActions"]`;
+  // 마크업을 바꾸며 두 속성 다 사라졌다(2026-08 확인). 말풍선은 USER_MARK_SELECTOR
+  // ([data-testid="user-message"])가 아니라 그보다 한 겹 바깥의 [data-cds="UserMessage"]
+  // 로 잡는다 — USER_MARK_SELECTOR는 말풍선 안쪽 텍스트 영역만 감싸서, 말풍선의
+  // 패딩(여백) 부분을 클릭하면 이 셀렉터에 걸리지 않아 접기가 잘못 동작했다
+  // (실측 확인). 액션바(복사/재시도/편집)는 data-cds="MessageActions"로 잡는다.
+  const IGNORE_SELECTOR = '[data-cds="UserMessage"], [data-cds="MessageActions"]';
   const PROCESSED_ATTR = "data-cce-processed";
   const STORAGE_PREFIX = "cce-collapsed:";
 

@@ -12,17 +12,21 @@
   user-select: none;
 }
 
-/* 말풍선은 접기 토글에서도 제외되므로(content.js의 IGNORE_SELECTOR), 커서도
-   상속된 pointer 대신 원래 모양으로 되돌린다. */
-.cce-turn [data-user-message-bubble] {
+/* 말풍선과 액션바는 접기 토글에서도 제외되므로(content.js의 IGNORE_SELECTOR와
+   동일한 기준 [data-cds="UserMessage"]/[data-cds="MessageActions"]을 쓴다),
+   커서도 상속된 pointer 대신 원래 모양으로 되돌린다. 둘 다 버튼도 클릭 대상도
+   아니므로 hover 시 손가락 커서가 뜨면 안 된다(2026-08 확인).
+   [data-cds="UserMessage"]는 말풍선 텍스트를 감싸는 [data-testid="user-message"]
+   보다 한 겹 바깥의, 패딩까지 포함한 실제 말풍선 박스 전체다 — 안쪽만 잡으면
+   말풍선 여백(패딩) 부분에서 여전히 pointer가 뜬다(실측 확인). */
+.cce-turn [data-cds="UserMessage"],
+.cce-turn [data-cds="MessageActions"] {
   cursor: auto;
-  user-select: text;
 }
 
-/* 액션바는 auto로 되돌리지 않는다: 시간 텍스트가 51x24px밖에 안 돼서 그
-   테두리 바로 바깥은 행의 pointer와 경계가 생기고, 마우스가 1px만 흔들려도
-   pointer/auto 사이에서 커서가 깜빡인다(실측 확인). 액션바는 행과 같은
-   pointer 그대로 둬서 경계 자체를 없앤다 — 버튼은 원래도 pointer라 변화 없음. */
+.cce-turn [data-cds="UserMessage"] {
+  user-select: text;
+}
 
 .cce-turn::before {
   content: "";
@@ -33,6 +37,12 @@
   border-radius: 12px;
   background-color: transparent;
   transition: background-color 0.12s ease;
+  /* 말풍선(위 [data-cds="UserMessage"])과 액션바는 자기 배경을 가진 실제 자식
+     요소이므로, 이 pseudo-element를 z-index로 확실히 그 뒤에 깔아 두면 hover
+     음영이 그 위로 번지지 않는다. 좌표를 재서 구멍을 뚫는 대신 쌓임 순서만
+     조정하는 쪽이 훨씬 단순하고, 말풍선/액션바 크기가 메시지마다 달라져도
+     깨지지 않는다(2026-08 확인). */
+  z-index: -1;
 }
 
 /* 라이트/다크 어느 배경에서도 자연스럽게 보이도록 중간 회색을 낮은 불투명도로 사용:
