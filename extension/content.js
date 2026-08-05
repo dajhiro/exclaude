@@ -32,7 +32,10 @@
   const USER_MARK_SELECTOR = '[data-testid="user-message"]';
   // 말풍선 자체나 재시도/편집/복사 액션바는 이미 자기 자신의 클릭 동작이 있으므로
   // 행 전체를 덮는 접기 토글에서 제외한다.
-  const IGNORE_SELECTOR = '[data-user-message-bubble], [data-message-action-bar]';
+  // 예전엔 [data-user-message-bubble]/[data-message-action-bar]였으나 claude.ai가
+  // 마크업을 바꾸며 두 속성 다 사라졌다(2026-08 확인). 말풍선은 USER_MARK_SELECTOR로,
+  // 액션바(복사/재시도/편집)는 새로 붙은 data-cds="MessageActions"로 잡는다.
+  const IGNORE_SELECTOR = `${USER_MARK_SELECTOR}, [data-cds="MessageActions"]`;
   const PROCESSED_ATTR = "data-cce-processed";
   const STORAGE_PREFIX = "cce-collapsed:";
 
@@ -40,12 +43,24 @@
     return !!turnEl.querySelector(USER_MARK_SELECTOR);
   }
 
+  // claude.ai가 사용자 메시지 턴 안에 TURN_SELECTOR와 같은 클래스를 가진 내부
+  // 래퍼(data-cds="UserMessage")를 하나 더 두면서(2026-08 확인) TURN_SELECTOR가
+  // 같은 메시지에 바깥/안쪽 두 번 매치되게 됐다. 그중 최상위(조상 중에 같은
+  // 셀렉터에 매치되는 게 없는) 것만 "진짜" 턴으로 취급해서 중복 처리를 막는다.
+  function isTopLevelTurn(turnEl) {
+    return !turnEl.parentElement || !turnEl.parentElement.closest(TURN_SELECTOR);
+  }
+
+  function getAllTurns() {
+    return Array.prototype.filter.call(document.querySelectorAll(TURN_SELECTOR), isTopLevelTurn);
+  }
+
   // turnEl 바로 다음에 오는 턴 중, 사용자 턴이 아닌 것(=답변)을 찾는다.
   // 형제 관계로 보장되지 않으므로(중간에 래퍼가 끼어 깊이가 다를 수 있음)
   // 문서 순서를 그대로 반영하는 querySelectorAll 결과에서 인덱스로 다음 턴을 찾는다.
   function findAnswerTurn(turnEl) {
-    const all = document.querySelectorAll(TURN_SELECTOR);
-    const idx = Array.prototype.indexOf.call(all, turnEl);
+    const all = getAllTurns();
+    const idx = all.indexOf(turnEl);
     if (idx === -1) return null;
     const next = all[idx + 1];
     return next && !isUserTurn(next) ? next : null;
@@ -145,7 +160,9 @@
   function scan(root) {
     if (!root.querySelectorAll) return;
     ensureConversationContext();
-    root.querySelectorAll(TURN_SELECTOR).forEach(processTurn);
+    root.querySelectorAll(TURN_SELECTOR).forEach((el) => {
+      if (isTopLevelTurn(el)) processTurn(el);
+    });
   }
 
   function init() {
@@ -156,7 +173,7 @@
       for (const m of mutations) {
         m.addedNodes.forEach((node) => {
           if (node.nodeType !== 1) return;
-          if (node.matches && node.matches(TURN_SELECTOR)) {
+          if (node.matches && node.matches(TURN_SELECTOR) && isTopLevelTurn(node)) {
             processTurn(node);
           }
           scan(node);
